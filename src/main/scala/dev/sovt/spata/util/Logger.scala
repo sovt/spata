@@ -33,10 +33,10 @@ final class Logger[F[_]: Sync](logger: JLogger):
   private[spata] def isDebug: Boolean = logger.isDebugEnabled
 
 /* Logger helper object providing default implementation and access to actual logger */
-private[spata] object Logger:
+object Logger:
 
   /* Provides access to active logger */
-  def apply[F[_]](using logger: Logger[F]): Logger[F] = logger
+  private[spata] def apply[F[_]](using logger: Logger[F]): Logger[F] = logger
 
   /* Gets default (no-op) logger instance */
   given logger[F[_]: Sync]: Logger[F] = new Logger[F](NOPLogger.NOP_LOGGER)

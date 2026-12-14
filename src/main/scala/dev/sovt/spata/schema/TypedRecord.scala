@@ -119,51 +119,26 @@ final class TypedRecord[KS <: Tuple, VS <: Tuple] private (
     NamedTuple(Tuple.fromArray(vals)).asInstanceOf[T]
 
   /* Gets value from `values` matching the `key` from `keys`.
-   * It starts with full tuples of keys and values and recursivelyreduces them until matching key is found.
-   * This method  and `getT` call each other alternately to reduce keys and values accordingly.
+   * It walks keys and values in lockstep, consuming one key-value pair per step,
+   * which mirrors how `Find` reduces the zipped tuple in the `Select` match type.
    * This is a dependently typed method corresponding to `Select` match type.
    */
   private def get[K <: Key, KS <: Tuple, VS <: Tuple](key: K, keys: KS, values: VS): Select[key.type, KS, VS] =
-    val selected = (keys: @unchecked) match
-      case `key` *: _ => getH(values)
-      case _ *: tk => getT(key, tk, values)
+    val selected = ((keys, values): @unchecked) match
+      case (`key` *: _, v *: _) => v
+      case (_ *: tk, _ *: tv) => get(key, tk, tv)
     selected.asInstanceOf[Select[key.type, KS, VS]]
-
-  /* Gets value from `values` matching the `key` from `keys`.
-   * This method and `get` call each other alternately to reduce values and keys accordingly.
-   * This is a dependently typed method corresponding to `SelectT` match type.
-   */
-  private def getT[K <: Key, KS <: Tuple, VS <: Tuple](key: K, keys: KS, values: VS): SelectT[key.type, KS, VS] =
-    (values: @unchecked) match
-      case vs: (h *: t) => get(key, keys, vs.tail[h *: t])
-
-  /* Gets head value from tuple of `values`.
-   * It is used to retrieve correctly typed value which key has been already matched.
-   * This is a dependently typed method corresponding to `SelectH` match type.
-   */
-  private def getH[VS <: Tuple](values: VS): SelectH[VS] =
-    (values: @unchecked) match
-      case vs: *:[h, t] => vs.head[h *: t]
 
 /** Typed record helper object. */
 object TypedRecord:
 
-  /** Match type to select type of value matching provided key.
-    * This type and [[SelectT]] call each other alternately to reduce tuples of keys and values accordingly.
-    */
-  type Select[K <: Key, KS <: Tuple, VS <: Tuple] = KS match
-    case K *: ? => SelectH[VS]
-    case h *: t => SelectT[K, t, VS]
+  /** Match type to select the type of the value for key K by searching the zipped keys and values. */
+  private[spata] type Find[K <: Key, Z <: Tuple] = Z match
+    case (K, v) *: ? => v
+    case ? *: t => Find[K, t]
 
-  /** Match type to reduce tuple of values to its tail.
-    * This type and [[Select]] call each other alternately to reduce tuples of values and keys accordingly.
-    */
-  type SelectT[K <: Key, KS <: Tuple, VS <: Tuple] = VS match
-    case ? *: tv => Select[K, KS, tv]
-
-  /** Match type to reduce tuple of values to its head. */
-  type SelectH[VS <: Tuple] = VS match
-    case h *: ? => h
+  /** Match type to select type of value matching provided key. */
+  type Select[K <: Key, KS <: Tuple, VS <: Tuple] = Find[K, Tuple.Zip[KS, VS]]
 
   /* Constructs typed record while constraining its keys and values. */
   private[schema] def apply[KS <: Tuple, VS <: Tuple](keys: KS, values: VS, lineNum: Int, rowNum: Int)(using

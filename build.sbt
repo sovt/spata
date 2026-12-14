@@ -5,7 +5,7 @@ lazy val basicSettings = Seq(
   startYear := Some(2020),
   name := "spata",
   description := "Functional, stream based CSV processor for Scala",
-  scalaVersion := "3.8.3"
+  scalaVersion := "3.9.0"
 )
 
 addCommandAlias("check", "; scalafmtCheck ; scalafix --check")
@@ -48,7 +48,7 @@ lazy val root = (project in file("."))
     Compile / console / scalacOptions --= Seq("-Xfatal-warnings"),
     Compile / doc / scalacOptions := Nil,
     Test / scalacOptions --= Seq("-Wnonunit-statement", "-Wunused:all"), // https://github.com/scala/scala3/issues/24665
-    mimaPreviousArtifacts := Set("dev.sovt" %% "spata" % "4.0.0"),
+    mimaPreviousArtifacts := Set.empty,
     mimaBinaryIssueFilters ++= mimaIssueFilters,
     semanticdbEnabled := true,
     autoAPIMappings := true

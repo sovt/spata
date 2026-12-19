@@ -1,7 +1,7 @@
 lazy val basicSettings = Seq(
   organization := "dev.sovt",
   organizationName := "sovt",
-  homepage := Some(url("https://github.com/sovt/spata")),
+  homepage := Some(uri("https://github.com/sovt/spata")),
   startYear := Some(2020),
   name := "spata",
   description := "Functional, stream based CSV processor for Scala",
@@ -12,7 +12,7 @@ addCommandAlias("check", "; scalafmtCheck ; scalafix --check")
 addCommandAlias("audit", "; mimaReportBinaryIssues ; licenseCheck")
 addCommandAlias(
   "validate",
-  "; clean; compile; Test/compile; scalafmtCheck; scalafix --check; test; mimaReportBinaryIssues; licenseCheck; doc; Perf/test"
+  "; clean; compile; Test/compile; scalafmtCheck; scalafix --check; testFull; mimaReportBinaryIssues; licenseCheck; doc; Perf/testFull"
 )
 
 lazy val PerformanceTest = config("perf").extend(Test)
@@ -27,19 +27,21 @@ lazy val root = (project in file("."))
   .settings(
     versionScheme := Some("semver-spec"),
     libraryDependencies ++= Seq(
-      "org.typelevel" %% "cats-effect" % "3.7.0",
-      "co.fs2" %% "fs2-core" % "3.13.0",
-      "co.fs2" %% "fs2-io" % "3.13.0",
-      "org.slf4j" % "slf4j-api" % "2.0.17",
+      "org.typelevel" %% "cats-effect" % "3.7.1",
+      "co.fs2" %% "fs2-core" % "3.16.0",
+      "co.fs2" %% "fs2-io" % "3.16.0",
+      "org.slf4j" % "slf4j-api" % "2.0.20",
       "org.scalatest" %% "scalatest" % "3.2.20" % Test,
       (("com.storm-enroute" %% "scalameter" % "0.21").cross(CrossVersion.for3Use2_13) % Test)
-        .exclude("org.scala-lang.modules", "scala-xml_2.13"),
-      "org.slf4j" % "slf4j-simple" % "2.0.17" % Test
+        .exclude("org.scala-lang.modules" % "scala-xml_2.13"),
+      "org.slf4j" % "slf4j-simple" % "2.0.20" % Test
     ),
     testFrameworks += new TestFramework("org.scalameter.ScalaMeterFramework"),
     inConfig(PerformanceTest)(Defaults.testTasks),
     Test / testOptions := Seq(Tests.Filter(unitFilter)),
     Test / fork := true,
+    Test / exportJars := false, // sbt 2 defaults to true; tests access resources as files (Paths.get on resource URI)
+    Test / testForkedParallel := false, // sbt 2 defaults to true; integration tests share one log file
     PerformanceTest / testOptions := Seq(Tests.Filter(perfFilter)),
     PerformanceTest / logBuffered := false,
     PerformanceTest / parallelExecution := false,
@@ -55,7 +57,7 @@ lazy val root = (project in file("."))
   )
 
 lazy val licenseSettings = Seq(
-  licenses += ("Apache-2.0", new URI("https://www.apache.org/licenses/LICENSE-2.0.txt").toURL),
+  licenses += ("Apache-2.0", uri("https://www.apache.org/licenses/LICENSE-2.0.txt")),
   headerLicense := Some(
     HeaderLicense.Custom(
       """|Copyright 2020-2025 FINGO sp. z o.o.
@@ -76,7 +78,7 @@ lazy val licenseSettings = Seq(
     LicenseCategory.JSON,
     LicenseCategory.Unicode
   ),
-  developers := List(Developer("susuro", "Robert Marek", "robert@marek.net", url("https://github.com/susuro")))
+  developers := List(Developer("susuro", "Robert Marek", "robert@marek.net", uri("https://github.com/susuro")))
 )
 
 lazy val scalacSettings = Seq(
@@ -97,10 +99,4 @@ lazy val scalacSettings = Seq(
 )
 
 import com.typesafe.tools.mima.core.*
-lazy val mimaIssueFilters = Seq(
-  // These problems started being reported after upgrading Scala from 3.7.4 to 3.8.*, without any changes to the code
-  ProblemFilters.exclude[DirectMissingMethodProblem]("dev.sovt.spata.CSVParser.<clinit>"),
-  ProblemFilters.exclude[DirectMissingMethodProblem]("dev.sovt.spata.CSVRenderer.<clinit>"),
-  ProblemFilters.exclude[DirectMissingMethodProblem]("dev.sovt.spata.HeaderMap.<clinit>"),
-  ProblemFilters.exclude[DirectMissingMethodProblem]("dev.sovt.spata.Record.<clinit>")
-)
+lazy val mimaIssueFilters = Seq.empty

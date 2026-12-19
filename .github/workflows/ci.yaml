@@ -21,13 +21,13 @@ jobs:
         uses: sbt/setup-sbt@v1
 
       - name: Compile, check formatting and style
-        run: sbt clean compile Test/compile check
+        run: sbt "clean; compile; Test/compile; check"
 
       - name: Check compatibility and licenses
         run: sbt audit
 
       - name: Test
-        run: sbt coverage test coverageReport
+        run: sbt "coverage; testFull; coverageReport"
 
       - name: Upload coverage report
         uses: codecov/codecov-action@v5
@@ -37,7 +37,7 @@ jobs:
           fail_ci_if_error: true
 
       - name: Run performance tests
-        run: sbt Perf/test
+        run: sbt Perf/testFull
 
       - name: Generate API documentation
         run: sbt doc

@@ -215,7 +215,7 @@ object StringParser:
     val pos = new ParsePosition(0)
     val s = str.strip
     val num = fmt.parse(s, pos)
-    if pos.getIndex != s.length
+    if num == null || pos.getIndex != s.length
     then
       throw new ParseError(
         str,

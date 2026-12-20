@@ -90,6 +90,17 @@ class StringParserTS extends AnyFunSuite with TableDrivenPropertyChecks:
       def apply(s: String) = if s.length == 1 then s(0) else throw new RuntimeException("not char")
     assert(parse[Char]("xx").left.exists(e => e.content.contains("xx") && e.dataType.isEmpty))
 
+  test("String parser should return number error on empty input with format"):
+    val nFmt = NumberFormat.getInstance(locale)
+    val fmt = NumberFormat.getInstance(locale).asInstanceOf[DecimalFormat]
+    forAll(blanks): (str: String) =>
+      assert(isNumberError(parse[Long](str, nFmt)))
+      assert(isNumberError(parse[Double](str, fmt)))
+      assert(isNumberError(parse[BigDecimal](str, fmt)))
+      assert(parse[Option[Long]](str, nFmt).contains(None))
+      assert(parse[Option[Double]](str, fmt).contains(None))
+      assert(parse[Option[BigDecimal]](str, fmt).contains(None))
+
   private def assertParsing[A, B](str: String, expected: Option[A], fmt: Option[B], tc: String)(using
     p: FormattedStringParser[A, B]
   ) =
@@ -102,6 +113,9 @@ class StringParserTS extends AnyFunSuite with TableDrivenPropertyChecks:
       case _ => parse[A](str)
     assert(tc == empty || pr.toOption == expected)
     assert(pr.toOption == expected)
+
+  private def isNumberError[A](result: ParseResult[A]): Boolean =
+    result.left.exists(e => e.dataType.contains("number") && !e.getCause.isInstanceOf[NullPointerException])
 
   private lazy val strings = Table(
     ("testCase", "str", "string"),
@@ -211,3 +225,5 @@ class StringParserTS extends AnyFunSuite with TableDrivenPropertyChecks:
     ("formatted", "y", Some(true), Some(BooleanFormatter("y", "n"))),
     (empty, "", None, None)
   )
+
+  private lazy val blanks = Table("str", "", " ", " \t\r\n ")

@@ -13,7 +13,7 @@ Different kinds of contributions are welcome, including, but not limited to:
 *   refactoring existing code and enhancing tests,
 *   proposing and implementing improvements and new features.
 
-In case of any doubts, talk to us on the [spata Gitter channel](https://gitter.im/fingo-spata/community).
+In case of any doubts, ask us by opening an [issue](https://github.com/sovt/spata/issues).
 
 Proposing and submitting a change
 ---------------------------------

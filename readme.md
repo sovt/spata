@@ -5,15 +5,6 @@ spata
 [![Code Coverage](https://codecov.io/gh/sovt/spata/branch/master/graph/badge.svg)](https://codecov.io/gh/sovt/spata)
 [![Maven Central](https://img.shields.io/maven-central/v/dev.sovt/spata_3)](https://central.sonatype.com/artifact/dev.sovt/spata_3)
 [![Scala Doc](https://javadoc.io/badge2/dev.sovt/spata_3/javadoc.svg)](https://javadoc.io/doc/dev.sovt/spata_3/latest/index.html)
-[![Gitter](https://badges.gitter.im/fingo-spata/community.svg)](https://gitter.im/fingo-spata/community)
-
-> [!IMPORTANT]
-> This library has been transferred from `FINGO` to `sovt` organization as of 01.07.2025.
-> Future development and maintenance will be handled by **sovt contributors**
-> under `dev.sovt.spata` package namespace and sbt coordinates.
->
-> Please update your imports and build configuration accordingly.
-> See [migration.md](./migration.md) for full migration instructions.
 
 **spata** is a functional tabular data (`CSV`) processor for Scala.
 The library is backed by [FS2 - Functional Streams for Scala](https://github.com/functional-streams-for-scala/fs2).
@@ -50,6 +41,10 @@ libraryDependencies += "dev.sovt" %% "spata" % "<version>"
 The latest version may be found on the badge above.
 
 Link to the current API version is available through the badge as well.
+
+spata was developed by FINGO until mid-2025 and is now maintained by sovt contributors.
+Versions before 4.0 were published as `"info.fingo" %% "spata"` with `info.fingo.spata` package.
+See [migration.md](./migration.md) when upgrading from an older version.
 
 Basic usage
 -----------
@@ -1092,7 +1087,6 @@ Credits
 *   [FS2](https://fs2.io/) licensed under [MIT](https://github.com/functional-streams-for-scala/fs2/blob/master/LICENSE) /C
 *   [Git](https://git-scm.com/) licensed under [GPL-2.0](https://git-scm.com/about/free-and-open-source) /D
 *   [GitHub](https://github.com/) available under following [Terms of Service](https://help.github.com/en/github/site-policy/github-terms-of-service) /D
-*   [Gitter](https://gitter.im/) available under following [Terms of Use](https://about.gitlab.com/terms/) /D
 *   [javadoc.io](https://www.javadoc.io/) licensed under [Apache-2.0](https://github.com/maxcellent/javadoc.io/blob/master/LICENSE) /D
 *   [Mars weather data](https://github.com/the-pudding/data/tree/master/mars-weather) made publicly available by [NASA](https://pds.nasa.gov/) and [CAB](https://cab.inta-csic.es/rems/en) /T
 *   [Metals](https://scalameta.org/metals/) licensed under [Apache-2.0](https://github.com/scalameta/metals/blob/main/LICENSE) /D

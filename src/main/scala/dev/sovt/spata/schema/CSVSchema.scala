@@ -18,9 +18,11 @@ import dev.sovt.spata.util.Logger
 import fs2.Pipe
 import fs2.Stream
 
+import scala.annotation.implicitNotFound
 import scala.annotation.unused
 import scala.reflect.ClassTag
 import scala.reflect.classTag
+import scala.util.NotGiven
 
 /** CSV schema definition and validation utility.
   *
@@ -270,23 +272,11 @@ object SchemaEnforcer:
   * @tparam K type of column name
   * @tparam T type of tuple of columns
   */
+@implicitNotFound("Column ${K} is already defined in the schema or its uniqueness cannot be proven")
 sealed trait NotPresent[K <: Key, T <: Tuple]
 
 /** Givens for [[NotPresent]]. */
 object NotPresent:
-
-  // The type inequality snippet is base on com.chuusai.shapeless.=:!=
-  /** Type inequalitiy. */
-  trait =!=[A, B]
-
-  /** Given for inequal types. */
-  given neq[A, B]: =!=[A, B]()
-
-  /** Given for equal types - due to duplication impossible to instantiate. */
-  given neqContradiction1[A]: =!=[A, A] = sys.error("unexpected invocation")
-
-  /** Given for equal types - due to duplication impossible to instantiate. */
-  given neqContradiction2[A]: =!=[A, A] = sys.error("unexpected invocation")
 
   /** [[NotPresent]] witness for empty column list.
     *
@@ -306,6 +296,6 @@ object NotPresent:
     * @return `NotPresent` for tuple
     */
   given recursiveNotPresent[K <: Key, KH <: Key, VH, T <: Tuple](using
-    @unused neq: K =!= KH,
+    @unused neq: NotGiven[K =:= KH],
     @unused tailNP: NotPresent[K, T]
   ): NotPresent[K, Column[KH, VH] *: T]()

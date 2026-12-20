@@ -1109,14 +1109,12 @@ Credits
 *   [Scalafmt](https://scalameta.org/scalafmt/docs/installation.html#sbt) licensed under [Apache-2.0](https://github.com/scalameta/scalafmt/blob/master/LICENCE.md) /D
 *   [ScalaMeter](https://scalameter.github.io/) licensed under [BSD-3-Clause](https://scalameter.github.io/home/license/) /T
 *   [ScalaTest](http://www.scalatest.org/) licensed under [Apache-2.0](http://www.scalatest.org/about) /T
-*   [shapeless](https://github.com/milessabin/shapeless) licensed under [Apache-2.0](https://github.com/milessabin/shapeless/blob/master/LICENSE) /S
 *   [SLF4J](http://www.slf4j.org/) licensed under [MIT](http://www.slf4j.org/license.html) /C
 *   [Sonatype Central](https://central.sonatype.com/) available under following [Terms of Service](https://central.sonatype.org/pages/central-repository-producer-terms.html) /D
 *   [Zed](https://zed.dev/) licensed under [GPL-3.0](https://github.com/zed-industries/zed/blob/main/LICENSE-GPL) /D
 
 **/C** means compile/runtime dependency,
-**/T** means test dependency,
-**/S** means source code derivative and
+**/T** means test dependency and
 **/D** means development tool.
 Only direct dependencies are presented in the above list.
 

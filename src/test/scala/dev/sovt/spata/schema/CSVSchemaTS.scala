@@ -18,6 +18,7 @@ import org.scalatest.prop.TableFor7
 
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import scala.compiletime.testing.typeCheckErrors
 import scala.io.Source
 
 class CSVSchemaTS extends AnyFunSuite with TableDrivenPropertyChecks:
@@ -172,6 +173,11 @@ class CSVSchemaTS extends AnyFunSuite with TableDrivenPropertyChecks:
       .add[String]("id")
       .add[Int]("id", MinValidator(0))
       .add[Double]("score")""")
+
+  test("schema should report clear error for duplicated column name"):
+    val errors = typeCheckErrors("""CSVSchema().add[Int]("id").add[String]("name").add[Int]("id")""")
+    assert(errors.length == 1)
+    assert(errors.head.message.contains("is already defined in the schema"))
 
   private def validate(testData: TestCase) =
     val (_, data, idValidators, nameValidators, occupationValidators, appearedValidators, scoreValidators) = testData

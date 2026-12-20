@@ -11,8 +11,8 @@ Client code should compile without changes, but the library is not binary compat
 
 ### Build
 
-Projects using spata 5 have to be compiled with Scala 3.9 or later
-(projects staying on Scala 3.3 should keep using spata 4).
+Projects using spata 5 have to be compiled with Scala 3.9 or later and run on Java 17 or later
+(projects staying on Scala 3.3 or Java 11 should keep using spata 4).
 All code depending on spata has to be recompiled.
 ```sbt
 scalaVersion := "3.9.0" // or later
@@ -29,6 +29,11 @@ has to use `RecordDecoder` instead.
 
 Helper match types `TypedRecord.SelectH` and `TypedRecord.SelectT` have been removed.
 Use `TypedRecord.Select` instead.
+
+### Schema
+
+Type inequality helper `NotPresent.=!=` and its given instances have been removed.
+Use `scala.util.NotGiven[A =:= B]` instead.
 
 Upgrading to 4.x from 3.x
 -------------------------

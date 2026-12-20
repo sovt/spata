@@ -3,6 +3,33 @@ Migration notes
 
 This file described changes to be made while upgrading **spata** between incompatible versions.
 
+Upgrading to 5.x from 4.x
+-------------------------
+
+**spata 5** is built with Scala 3.9 LTS and brings some API enhancements.
+Client code should compile without changes, but the library is not binary compatible with 4.x.
+
+### Build
+
+Projects using spata 5 have to be compiled with Scala 3.9 or later
+(projects staying on Scala 3.3 should keep using spata 4).
+All code depending on spata has to be recompiled.
+```sbt
+scalaVersion := "3.9.0" // or later
+libraryDependencies += "dev.sovt" %% "spata" % "5.0.0" // or later
+```
+
+### Record conversion
+
+`Record.to` uses a new `RecordDecoder` type class instead of `ToProduct` and `ToTuple`.
+Code providing these type classes explicitly or requiring them to call `to` generically
+has to use `RecordDecoder` instead.
+
+### Typed record
+
+Helper match types `TypedRecord.SelectH` and `TypedRecord.SelectT` have been removed.
+Use `TypedRecord.Select` instead.
+
 Upgrading to 4.x from 3.x
 -------------------------
 

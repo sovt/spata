@@ -18,11 +18,12 @@ spata
 **spata** is a functional tabular data (`CSV`) processor for Scala.
 The library is backed by [FS2 - Functional Streams for Scala](https://github.com/functional-streams-for-scala/fs2).
 
-> **spata 3** supports Scala 3 only.
+> **spata 5** requires Scala 3.9 or later.
+> Scala 3.3 LTS is supported by [**spata 4**](https://github.com/sovt/spata/tree/v4.0.2).
 > Scala 2 support is still available in [**spata 2**](https://github.com/sovt/spata/tree/spata2).
 
 The main goal of the library is to provide handy, functional, stream-based API
-with easy conversion between records and case classes, completed with precise information about possible flaws
+with easy conversion between records and case classes or (named) tuples, completed with precise information about possible flaws
 and their location in source data for parsing while maintaining good performance.
 Providing the location of the cause of a parsing error has been the main motivation to develop the library.
 It is typically not that hard to parse a well-formatted `CSV` file,
@@ -40,7 +41,7 @@ The source (while parsing) and destination (while rendering) data format is assu
 Getting started
 ---------------
 
-spata 3 is available for Scala 3.x and requires at least Java 11.
+spata 5 is available for Scala 3.9+ and requires at least Java 17.
 
 To use spata you have to add this single dependency to your `build.sbt`:
 ```sbt
@@ -182,11 +183,11 @@ as spaces are considered regular characters in this case and quote has to be put
 
 Not all invisible characters (notably non-breaking space, `'\u00A0'`) are whitespaces.
 See Java's
-[Char.isWhitespace](https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/Character.html#isWhitespace(char))
+[Char.isWhitespace](https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Character.html#isWhitespace(char))
 for details.
 
 If we have to work with a stream of `String`s (e.g. from FS2 `text.utf8.decode` or `io.file.Files.readUtf8`),
-we may used string-oriented parse method:
+we may use string-oriented parse method:
 ```scala
 val input: Stream[IO, String] = ???
 val output: Stream[IO, Record] = input.through(CSVParser[IO].parseS)
@@ -242,7 +243,7 @@ This is controlled by `CSVConfig.hasHeader` parameter and may be induced even fo
 If no explicit header is passed to `render`, it is extracted from the first record in the input stream.
 
 If we have to create a stream of `String`s (e.g. to pass to FS2 `text.utf8.encode` or `io.file.Files.writeUtf8`),
-we may used string-oriented render method:
+we may use string-oriented render method:
 ```scala
 val input: Stream[IO, Record] = ???
 val output: Stream[IO, String] = input.through(CSVRenderer[IO].renderS)
@@ -291,14 +292,14 @@ When set for the parser, the new values are then used in all operations referenc
 including automatic conversion to case classes or tuples.
 The mapping may be defined only for a subset of fields, leaving the rest in their original form.
 ```csv
-date,max temparature,min temparature
+date,max temperature,min temperature
 2020-02-02,13.7,-2.2
 ```
 ```scala
 val stream: Stream[IO, Char] = ???
 val parser: CSVParser[IO] =
-  CSVParser.config.mapHeader(Map("max temparature" -> "tempMax", "min temparature" -> "tempMin")).parser[IO]
-val frosty: Stream[IO, Record] = stream.through(parser.parse).filter(_.get[Double]("minTemp").exists(_ < 0))
+  CSVParser.config.mapHeader(Map("max temperature" -> "tempMax", "min temperature" -> "tempMin")).parser[IO]
+val frosty: Stream[IO, Record] = stream.through(parser.parse).filter(_.get[Double]("tempMin").exists(_ < 0))
 ```
 It may also be defined for more fields than there are present in any particular data source,
 which allows using a single parser for multiple datasets with different headers.
@@ -306,22 +307,22 @@ which allows using a single parser for multiple datasets with different headers.
 There is also index-based header mapping available. It may be used not only to define or redefine header
 but to remove duplicates as well:
 ```csv
-date,temparature,temparature
+date,temperature,temperature
 2020-02-02,13.7,-2.2
 ```
 ```scala
 val stream: Stream[IO, Char] = ???
 val parser: CSVParser[IO] =
   CSVParser.config.mapHeader(Map(1 -> "tempMax", 2 -> "tempMin")).parser[IO]
-val frosty: Stream[IO, Record] = stream.through(parser.parse).filter(_.get[Double]("minTemp").exists(_ < 0))
+val frosty: Stream[IO, Record] = stream.through(parser.parse).filter(_.get[Double]("tempMin").exists(_ < 0))
 ```
 
 Header mapping may be used for renderer too, to output different header values from those used by `Record` or case class:
 ```scala
 val stream: Stream[IO, Record] = ???
 val renderer: CSVRenderer[IO] =
-  CSVRenderer.config.mapHeader(Map("tempMax" -> "max temparature", "tempMin" -> "min temparature")).renderer[IO]
-val frosty: Stream[IO, Char] = stream.filter(_.get[Double]("minTemp").exists(_ < 0)).through(renderer.render)
+  CSVRenderer.config.mapHeader(Map("tempMax" -> "max temperature", "tempMin" -> "min temperature")).renderer[IO]
+val frosty: Stream[IO, Char] = stream.filter(_.get[Double]("tempMin").exists(_ < 0)).through(renderer.render)
 ```
 
 FS2 takes care of limiting the amount of processed data and consumed memory to the required level.
@@ -425,8 +426,8 @@ val stream: Stream[IO, Char] = Stream
 The parsing and rendering may be also backed up by [FS2 I/O](https://fs2.io/#/io?id=files),
 with possible support from FS2 text decoding and encoding.
 Because those methods operate on a stream of strings instead of a stream of characters,
-special, string-oriented methods for parsing (`parseS`) and rendering ('renderS') should be used.
-See [parsing](#parsing) and [rendering](#rendring) respectively.
+special, string-oriented methods for parsing (`parseS`) and rendering (`renderS`) should be used.
+See [parsing](#parsing) and [rendering](#rendering) respectively.
 
 ### Getting actual data
 
@@ -450,7 +451,7 @@ like ISO format for dates, which does not require any additional format informat
 or the formatting is fixed for all data, this may be done with single-parameter `get` function:
 ```scala
 val record: Record = ???
-val num: Decoded[Double] = record.get[Double]("123.45")
+val num: Decoded[Double] = record.get[Double]("key")
 ```
 `Decoded[A]` is an alias for `Either[ContentError, A]`.
 This method requires a `text.StringParser[A]`, which is described in [Text parsing](#text-parsing-and-rendering).
@@ -459,7 +460,7 @@ This method requires a `text.StringParser[A]`, which is described in [Text parsi
 ```scala
 val record: Record = ???
 val df = new DecimalFormat("#,###")
-val num: Decoded[Double] = record.get[Double]("123,45", df)
+val num: Decoded[Double] = record.get[Double]("key", df)
 ```
 This method requires a `text.FormattedStringParser[A, B]`,
 which is also described in [Text parsing](#text-parsing-and-rendering).
@@ -470,13 +471,13 @@ Above methods are available also in unsafe, exception-throwing version, accessib
 val record: Record = ???
 val v1: String = record.unsafe("key")
 val v2: String = record.unsafe(0)
-val n1: Double = record.unsafe.get[Double]("123.45")
+val n1: Double = record.unsafe.get[Double]("key")
 val df = new DecimalFormat("#,###")
-val n2: Double = record.unsafe.get[Double]("123,45", df)
+val n2: Double = record.unsafe.get[Double]("key", df)
 ```
 They may throw `ContentError` exception.
 
-In addition to retrieval of single fields, a `Record` may be converted to a case class or a tuple.
+In addition to retrieval of single fields, a `Record` may be converted to a case class, a named tuple or a tuple.
 Assuming a `CSV` data in the following form:
 ```csv
 element,symbol,melting,boiling
@@ -494,6 +495,13 @@ Notice that not all source fields have to be used for conversion.
 The conversion is name-based - header keys have to match case class field names exactly, including their case.
 We can use header mapping, described in [Configuration](#configuration), if they do not match.
 
+Conversion to named tuples works the same way - header keys have to match tuple field names:
+```scala
+val record: Record = ???
+type Element = (symbol: String, melting: Double, boiling: Double)
+val element: Decoded[Element] = record.to[Element]
+```
+
 For tuples, the header has to match traditional tuple field names (`_1`, `_2`, etc.)
 and is automatically generated in this form for source data without a header:
 ```csv
@@ -508,7 +516,7 @@ val element: Decoded[Element] = record.to[Element]
 ```
 Notice that in this case the first column has been included in the conversion to ensure header and tuple field matching.
 
-Both forms of conversion require given instance of `StringParser`.
+All forms of conversion require given instance of `StringParser`.
 Parsers for common types and their default formats are provided through `StringParser` object
 and are automatically brought in scope.
 Because it is not possible to explicitly provide custom formatter while converting a record into a case class,
@@ -522,7 +530,7 @@ lithium,Li,"453,65","1603"
 ```scala
 val record: Record = ???
 case class Element(symbol: String, melting: Double, boiling: Double)
-val nf = NumberFormat.getInstance(new Locale("pl", "PL"))
+val nf = NumberFormat.getInstance(Locale.forLanguageTag("pl-PL"))
 given StringParser[Double] = (str: String) => nf.parse(str).doubleValue()
 val element: Decoded[Element] = record.to[Element]
 ```
@@ -579,13 +587,13 @@ which is described in [Text rendering](#text-parsing-and-rendering).
 Similarly to `StringParser`, renderers for basic types and formats are provided out of the box
 and specific ones may be implemented:
 ```scala
-val nf = NumberFormat.getInstance(new Locale("pl", "PL"))
+val nf = NumberFormat.getInstance(Locale.forLanguageTag("pl-PL"))
 given StringRenderer[Double] = (v: Double) => nf.format(v)
 val record = Record.builder.add("symbol", "H").add("melting", 13.99).add("boiling", 20.271).get
 val value = record("melting")  // returns Some("13,99")
 ```
 
-The second method allows direct conversion of cases classes or tuples to records:
+The second method allows direct conversion of case classes, named tuples or tuples to records:
 ```scala
 case class Element(symbol: String, melting: Double, boiling: Double)
 val element = Element("H", 13.99, 20.271)
@@ -593,15 +601,21 @@ val record = Record.from(element)
 val value = record("melting")  // returns Some("13.99")
 ```
 This approach relies on `StringRenderer` for data formatting as well.
-It may be used even more comfortably by calling a method directly on case class:
+Named tuples are converted in the same way, with field names used as header keys:
+```scala
+val record = Record.from((symbol = "H", melting = 13.99, boiling = 20.271))
+val value = record("melting")  // returns Some("13.99")
+```
+It may be used even more comfortably by calling a method directly on case class or named tuple:
 ```scala
 import dev.sovt.spata.Record.ProductOps
-val nf = NumberFormat.getInstance(new Locale("pl", "PL"))
+val nf = NumberFormat.getInstance(Locale.forLanguageTag("pl-PL"))
 given StringRenderer[Double] = (v: Double) => nf.format(v)
 case class Element(symbol: String, melting: Double, boiling: Double)
 val element = Element("H", 13.99, 20.271)
 val record = element.toRecord
 val value = record("melting")  // returns Some("13,99")
+val other = (symbol = "He", melting = 0.95).toRecord
 ```
 
 A disadvantage of both above methods operating on typed values is header creation for each record.
@@ -713,7 +727,7 @@ given sdf: FormattedStringParser[Date, DateFormat] with
 ```
 and can be used as follows:
 ```scala
-val df = DateFormat.getDateInstance(DateFormat.SHORT, new Locale("pl", "PL"))
+val df = DateFormat.getDateInstance(DateFormat.SHORT, Locale.forLanguageTag("pl-PL"))
 val date = StringParser.parse[Date]("02.02.2020", df)
 ```
 Please note that this sample implementation accepts partial string parsing,
@@ -768,7 +782,7 @@ given sdf: FormattedStringRenderer[Date, DateFormat] with
 ```
 and can be used as follows:
 ```scala
-val df = DateFormat.getDateInstance(DateFormat.SHORT, new Locale("pl", "PL"))
+val df = DateFormat.getDateInstance(DateFormat.SHORT, Locale.forLanguageTag("pl-PL"))
 val date = Date.valueOf(LocalDate.now)
 val str = StringRenderer.render(date, df)
 ```
@@ -839,11 +853,12 @@ val symbol2 = typedRecord(narrow)  // OK
 val symbol3 = typedRecord(wide)  // does not compile
 ```
 
-Typed records, similarly to regular ones, support conversion to case classes:
+Typed records, similarly to regular ones, support conversion to case classes and named tuples:
 ```scala
 case class StockPrice(symbol: String, price: BigDecimal)
 val typedRecord = ???
 val stockPrice: StockPrice = typedRecord.to[StockPrice]
+val namedPrice: (symbol: String, price: BigDecimal) = typedRecord.to[(symbol: String, price: BigDecimal)]
 ```
 Like in the case of [regular records](#getting-actual-data),
 the conversion is name-based and may cover only a subset of a record's fields.
@@ -905,6 +920,7 @@ The converter example presented in [Basic usage](#basic-usage) may be improved t
 import java.nio.file.Paths
 import java.time.LocalDate
 import scala.io.Codec
+import cats.data.Validated.{Invalid, Valid}
 import cats.effect.{IO, IOApp}
 import fs2.Stream
 import dev.sovt.spata.{CSVParser, CSVRenderer, Record}
@@ -982,7 +998,6 @@ The converter example presented in [Basic usage](#basic-usage) may be enriched w
 import java.nio.file.Paths
 import scala.io.Codec
 import scala.util.Try
-import cats.data.Validated.{Invalid, Valid}
 import cats.effect.{ExitCode, IO, IOApp}
 import fs2.Stream
 import dev.sovt.spata.{CSVParser, CSVRenderer, Record}
@@ -1069,26 +1084,26 @@ Credits
 -------
 
 **spata** makes use of the following tools, languages, frameworks, libraries and data sets (in alphabetical order):
-*   [Cats](https://typelevel.org/cats/) licensed under [MIT](http://www.slf4j.org/license.html) /C
+*   [Cats](https://typelevel.org/cats/) licensed under [MIT](https://github.com/typelevel/cats/blob/main/COPYING) /C
 *   [Cats Effect](https://typelevel.org/cats-effect/) licensed under [Apache-2.0](https://github.com/typelevel/cats-effect/blob/master/LICENSE.txt) /C
+*   [Claude Code](https://claude.com/product/claude-code) available under following [Terms of Service](https://www.anthropic.com/legal/consumer-terms) /D
+*   [Codacy](https://www.codacy.com/) available under following [Terms of Service](https://www.codacy.com/terms) /D
 *   [Codecov](https://codecov.io/) available under following [Terms of Use](https://codecov.io/terms) /D
 *   [FS2](https://fs2.io/) licensed under [MIT](https://github.com/functional-streams-for-scala/fs2/blob/master/LICENSE) /C
 *   [Git](https://git-scm.com/) licensed under [GPL-2.0](https://git-scm.com/about/free-and-open-source) /D
 *   [GitHub](https://github.com/) available under following [Terms of Service](https://help.github.com/en/github/site-policy/github-terms-of-service) /D
 *   [Gitter](https://gitter.im/) available under following [Terms of Use](https://about.gitlab.com/terms/) /D
-*   [IntelliJ IDEA CE](https://www.jetbrains.com/idea/) licensed under [Apache 2.0](https://www.jetbrains.com/idea/download/) /D
 *   [javadoc.io](https://www.javadoc.io/) licensed under [Apache-2.0](https://github.com/maxcellent/javadoc.io/blob/master/LICENSE) /D
 *   [Mars weather data](https://github.com/the-pudding/data/tree/master/mars-weather) made publicly available by [NASA](https://pds.nasa.gov/) and [CAB](https://cab.inta-csic.es/rems/en) /T
 *   [Metals](https://scalameta.org/metals/) licensed under [Apache-2.0](https://github.com/scalameta/metals/blob/main/LICENSE) /D
-*   [OpenJDK](https://adoptopenjdk.net/) licensed under [GPL-2.0 with CE](https://openjdk.java.net/legal/gplv2+ce.html) /C
-*   [sbt](https://www.scala-sbt.org/) licensed under [BSD-2-Clause](https://www.lightbend.com/legal/licenses) /D
+*   [OpenJDK](https://openjdk.org/) licensed under [GPL-2.0 with CE](https://openjdk.org/legal/gplv2+ce.html) /C
+*   [sbt](https://www.scala-sbt.org/) licensed under [Apache-2.0](https://github.com/sbt/sbt/blob/develop/LICENSE) /D
 *   [sbt-api-mappings](https://github.com/ThoughtWorksInc/sbt-api-mappings) licensed under [Apache-2.0](https://github.com/ThoughtWorksInc/sbt-api-mappings/blob/3.0.x/LICENSE) /D
-*   [sbt-dynver](https://github.com/dwijnand/sbt-dynver) licensed under [Apache-2.0](https://github.com/dwijnand/sbt-dynver/blob/master/LICENSE) /D
+*   [sbt-ci-release](https://github.com/sbt/sbt-ci-release) licensed under [Apache-2.0](https://github.com/sbt/sbt-ci-release/blob/main/LICENSE) /D
 *   [sbt-header](https://github.com/sbt/sbt-header) licensed under [Apache-2.0](https://github.com/sbt/sbt-header/blob/master/LICENSE) /D
-*   [sbt-license-report](https://github.com/sbt/sbt-license-report) licensed under [Apache-2.0](https://github.com/sbt/sbt-header/blob/master/LICENSE) /D
-*   [sbt-pgp](https://github.com/sbt/sbt-pgp) licensed under [BSD-3-Clause](https://github.com/sbt/sbt-pgp/blob/master/LICENSE) /D
+*   [sbt-license-report](https://github.com/sbt/sbt-license-report) licensed under [Apache-2.0](https://github.com/sbt/sbt-license-report/blob/main/LICENSE) /D
+*   [sbt-mima-plugin](https://github.com/lightbend-labs/mima) licensed under [Apache-2.0](https://github.com/lightbend-labs/mima/blob/main/LICENSE) /D
 *   [sbt-scoverage](https://github.com/scoverage/sbt-scoverage) licensed under [Apache-2.0](https://github.com/scoverage/sbt-scoverage#license) /D
-*   [sbt-sonatype](https://github.com/xerial/sbt-sonatype) licensed under [Apache-2.0](https://github.com/xerial/sbt-sonatype/blob/master/LICENSE.txt) /D
 *   [Scala](https://www.scala-lang.org/download/) licensed under [Apache-2.0](https://www.scala-lang.org/license/) /C
 *   [Scalafix](https://github.com/scalacenter/scalafix) licensed under [BSD-3-Clause](https://github.com/scalacenter/scalafix/blob/master/LICENSE.md) /D
 *   [Scalafmt](https://scalameta.org/scalafmt/docs/installation.html#sbt) licensed under [Apache-2.0](https://github.com/scalameta/scalafmt/blob/master/LICENCE.md) /D
@@ -1096,8 +1111,8 @@ Credits
 *   [ScalaTest](http://www.scalatest.org/) licensed under [Apache-2.0](http://www.scalatest.org/about) /T
 *   [shapeless](https://github.com/milessabin/shapeless) licensed under [Apache-2.0](https://github.com/milessabin/shapeless/blob/master/LICENSE) /S
 *   [SLF4J](http://www.slf4j.org/) licensed under [MIT](http://www.slf4j.org/license.html) /C
-*   [sonatype OSSRH](https://central.sonatype.org/) available under following [Terms of Service](https://central.sonatype.org/pages/central-repository-producer-terms.html) /D
-*   [Travis CI](https://travis-ci.org/) available under following [Terms of Service](https://docs.travis-ci.com/legal/terms-of-service/) /D
+*   [Sonatype Central](https://central.sonatype.com/) available under following [Terms of Service](https://central.sonatype.org/pages/central-repository-producer-terms.html) /D
+*   [Zed](https://zed.dev/) licensed under [GPL-3.0](https://github.com/zed-industries/zed/blob/main/LICENSE-GPL) /D
 
 **/C** means compile/runtime dependency,
 **/T** means test dependency,
